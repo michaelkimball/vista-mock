@@ -747,27 +747,25 @@ response := "\x00\x00" +
 After signon, each RPC call from the client follows this format:
 
 ```
-[XWB]11302\n<000><LEN5><MSG>\x04
+[XWB]11302<spack(rpcVersion)><spack(rpcName)><paramSection>\x04
+```
+
+Concretely, with rpcVersion `"1.108"` (5 chars) and e.g. `"DDR LISTER"` (10 chars):
+
+```
+[XWB]11302 \x05 1.108 \x0a DDR LISTER <paramSection> \x04
+           ^^^^  ^^^^  ^^^^ ^^^^^^^^^^
+           spack spack  spack encodes  (10 = 0x0a = LF, not a separator)
 ```
 
 Where:
-- `[XWB]` — magic prefix (5 bytes)
-- `1` — version (1 byte)
-- `1302` — 4 padded digits = fixed header marker for "new broker call"
-- `\n` — newline
-- `<000>` — 3 ASCII digits: length of the "workstation ID" segment (can be zeros from Java)
-- `<LEN5>` — 5 ASCII digits: total length of the message content that follows
+- `[XWB]11302` — fixed 10-byte ASCII prefix
+- **`spack(rpcVersion)`** — `chr(len(rpcVersion)) + rpcVersion`. The Java library sets rpcVersion = `"1.108"`, so this is `\x05` + `1.108`.
+- **`spack(rpcName)`** — `chr(len(rpcName)) + rpcName`. **1-byte binary length**, identical to the Python caregraf client. For a 10-character name like `"DDR LISTER"`, this byte is `chr(10)` = `\x0a` (LF) — **not** a separator.
+- **`<paramSection>`** — see below; there is **no total-section-length prefix**.
+- `\x04` — EOT terminator.
 
-The message content `<MSG>` is structured as:
-```
-<RPCNAMELEN3><RPCNAME><PARAMLEN5><PARAMS>\x04
-```
-
-Where:
-- `<RPCNAMELEN3>` — 3-digit zero-padded length of RPC name
-- `<RPCNAME>` — the RPC name string (e.g. `DDR LISTER`)
-- `<PARAMLEN5>` — 5-digit zero-padded total param section length
-- `<PARAMS>` — parameter section (see below)
+> **Note (plan correction):** An earlier draft of this section described `<RPCNAMELEN3>` (3-digit ASCII) for the RPC name and `<PARAMLEN5>` (5-digit total-section length). Both are wrong. Confirmed by decompiling `ll-javaBroker-2.6.0.jar` (`RpcProtocolV2.class`): the library's `spack()` method uses a 1-byte binary cast (`(char)s.length()`), and there is no 5-digit total-section envelope. The Python caregraf client and the Java library use the same wire encoding.
 
 #### Parameter Section Format
 

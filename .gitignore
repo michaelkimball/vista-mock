@@ -1,0 +1,18 @@
+# Binaries
+bin/
+vista-mock
+
+# Go build cache
+*.test
+*.out
+
+# Docker
+.env
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store

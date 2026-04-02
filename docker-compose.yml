@@ -1,0 +1,13 @@
+version: "3.9"
+services:
+  vista-mock:
+    build: .
+    ports:
+      - "9096:9096"       # VistaLink
+      - "19205:19205"     # Classic RPC Broker
+      - "8876:8876"       # Log viewer
+    volumes:
+      - ./config:/config  # hot-reload config without rebuild
+    environment:
+      VISTA_MOCK_CONFIG: /config/rpcs.yaml
+    restart: unless-stopped

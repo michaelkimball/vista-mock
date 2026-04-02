@@ -1,0 +1,276 @@
+settings:
+  vistalink_port: 9096
+  broker_port: 19205
+  log_port: 8876
+  station: "500"
+  log_buffer_size: 500
+
+rpcs:
+
+  # ─────────────────────────────────────────────────────────────────
+  # DDR LISTER  — CAPRI CONTEXT
+  # Response format: packed result
+  #   [Data]\r\n
+  #   <IEN>^<field1>^<field2>^...\r\n
+  # VBStringUtils.piece(line, N)  =>  split on "^", 1-based
+  # ─────────────────────────────────────────────────────────────────
+  "CAPRI CONTEXT/DDR LISTER":
+    description: "FileMan direct read. Dispatches on FILE param inside the array."
+    # The mock must inspect the incoming FILE parameter to decide which
+    # sub-fixture to return. Implement this as a special handler (see §DDR Dispatch).
+    handler: ddr_lister
+
+  # ─────────────────────────────────────────────────────────────────
+  # DDR GETS ENTRY  — CAPRI CONTEXT
+  # ─────────────────────────────────────────────────────────────────
+  "CAPRI CONTEXT/DDR GETS ENTRY":
+    description: "FileMan single-record fetch"
+    response: |
+      [Data]
+      1^SAMPLE VALUE^
+
+  # ─────────────────────────────────────────────────────────────────
+  # DDR FILER  — CAPRI CONTEXT
+  # ─────────────────────────────────────────────────────────────────
+  "CAPRI CONTEXT/DDR FILER":
+    description: "FileMan record update — success = empty response"
+    response: ""
+
+  # ─────────────────────────────────────────────────────────────────
+  # ORWPT DIEDON  — OR CPRS GUI CHART
+  # Response: "0" = alive, FileMan date string = deceased
+  # ─────────────────────────────────────────────────────────────────
+  "OR CPRS GUI CHART/ORWPT DIEDON":
+    description: "Patient deceased check. Param 1 = patientDfn."
+    response: "0"
+
+  # ─────────────────────────────────────────────────────────────────
+  # ORWPT SELECT  — OR CPRS GUI CHART
+  # Response: single ^-delimited string, 19 pieces (NOT 76)
+  # Source comment from ORWPT.SELECT:
+  #  ;  1    2   3   4    5      6    7    8       9       10      11  12
+  #  ; NAME^SEX^DOB^SSN^LOCIEN^LOCNM^RMBD^CWAD^SENSITIVE^ADMITTED^CONV^SC^
+  #  ; 13  14  15  16  17    18     19
+  #  ; SC%^ICN^AGE^TS^TSSVC^SIGI^PRONOUN(S)
+  # NOTE: Piece 1 is NAME (not DFN). DFN is a parameter, not returned.
+  # Does NOT contain phone numbers, addresses, or NOK data.
+  # ─────────────────────────────────────────────────────────────────
+  "OR CPRS GUI CHART/ORWPT SELECT":
+    description: "Patient select/demographics. Param 1 = patientDfn."
+    response: "PATIENT,TEST^M^2550601^999-99-9999^501^PRIMARY CARE CLINIC^^^^^1^1^0^1008575678V504122^70^^^^"
+
+  # ─────────────────────────────────────────────────────────────────
+  # ORWCV VST  — OR CPRS GUI CHART
+  # Response: ARRAY (multiple lines), one element per visit/appt.
+  # Each element format (from MUMPS ORWCV.VST):
+  #   "A;<fmDatetime>;<locationIEN>^<fmDatetime>^<locationName>^<status>"
+  # Prefix: "A" = outpatient appt, "I" = inpatient stay
+  # ─────────────────────────────────────────────────────────────────
+  "OR CPRS GUI CHART/ORWCV VST":
+    description: "Visit/appointment list for patient in date range. Returns array."
+    response: "A;3260415.09;501^3260415.09^PRIMARY CARE CLINIC^FUTURE"
+
+  # ─────────────────────────────────────────────────────────────────
+  # ORWPT1 PRCARE  — OR CPRS GUI CHART
+  # Response: 6-piece ^-delimited string (NOT 4 pieces)
+  # Source comment from ORWPT1.PRCARE:
+  #   PCT^PCP^Attending^AP^MH Treatment Coordinator/MH Team^Inpatient Provider
+  # ─────────────────────────────────────────────────────────────────
+  "OR CPRS GUI CHART/ORWPT1 PRCARE":
+    description: "Primary care info. Param 1 = patientDfn. Returns 6-piece string."
+    response: "PRIMARY CARE TEAM^SMITH,JOHN MD^^JONES,JANE MD^^"
+
+  # ─────────────────────────────────────────────────────────────────
+  # SDES GET APPTS BY PATIENT DFN3  — SDECRPC
+  # Response: JSON  {"Appointment": [ {...}, ... ]}
+  # Params: [patientDfn, startDateANSI, endDateANSI]
+  # ─────────────────────────────────────────────────────────────────
+  "SDECRPC/SDES GET APPTS BY PATIENT DFN3":
+    description: "SDEC appointments for a patient in a date range"
+    response: |
+      {"Appointment":[{"AppointmentIEN":980001,"AppointmentTypeIEN":9,"AppointmentType":"REGULAR","LengthOfAppt":30,"ResourceIEN":"7001","AppointmentDateTime":"2026-04-15T09:00:00-05:00","StartTimeFM":3260415.09,"Status":"FUTURE","CheckIn":"","CheckInEntered":"","CheckOut":"","CancelDateTime":"","AppointmentCancelled":"","ConsultLink":"","FollowUpVisit":"NO","RequestIEN":"","DesiredDateOfAppointment":"","Note":[],"Patient":{"Name":"PATIENT,TEST","ICN":"1008575678V504122","Last4":9999,"SSN":999999999,"EligibilityIEN":1,"DFN":12345,"DateOfDeath":""},"Resource":{"ClinicIEN":501},"Clinic":{"Division":"DIVISION ONE","StationNumber":"500","Name":"PRIMARY CARE CLINIC","PatientFriendlyName":"Primary Care","PhysicalLocation":"Building 1, Room 101","Telephone":"555-555-1000","TelephoneExtension":"","TimeZone":"US/Central","TimeZoneDetails":[{"Offset":"-05:00","TimeZoneCode":"CDT"},{"Offset":"-06:00","TimeZoneCode":"CST"}]}}]}
+
+  # ─────────────────────────────────────────────────────────────────
+  # SDES GET APPT BY APPT IEN  — SDECRPC
+  # Response: JSON {"Appointment": [ {...} ]}  (single element)
+  # Params: [appointmentIen]
+  # ─────────────────────────────────────────────────────────────────
+  "SDECRPC/SDES GET APPT BY APPT IEN":
+    description: "Single SDEC appointment lookup by IEN"
+    response: |
+      {"Appointment":[{"AppointmentIEN":980001,"AppointmentTypeIEN":9,"AppointmentType":"REGULAR","LengthOfAppt":30,"ResourceIEN":"7001","AppointmentDateTime":"2026-04-15T09:00:00-05:00","StartTimeFM":3260415.09,"Status":"FUTURE","CheckIn":"","CheckInEntered":"","CheckOut":"","CancelDateTime":"","AppointmentCancelled":"","ConsultLink":"","FollowUpVisit":"NO","RequestIEN":"","DesiredDateOfAppointment":"","Note":[],"Patient":{"Name":"PATIENT,TEST","ICN":"1008575678V504122","Last4":9999,"SSN":999999999,"EligibilityIEN":1,"DFN":12345,"DateOfDeath":""},"Resource":{"ClinicIEN":501},"Clinic":{"Division":"DIVISION ONE","StationNumber":"500","Name":"PRIMARY CARE CLINIC","PatientFriendlyName":"Primary Care","PhysicalLocation":"Building 1, Room 101","Telephone":"555-555-1000","TelephoneExtension":"","TimeZone":"US/Central","TimeZoneDetails":[{"Offset":"-05:00","TimeZoneCode":"CDT"},{"Offset":"-06:00","TimeZoneCode":"CST"}]}}]}
+
+  # ─────────────────────────────────────────────────────────────────
+  # SDES GET APPTS BY CLIN IEN 3  — SDECRPC
+  # Response: same JSON format as SDES GET APPTS BY PATIENT DFN3
+  # Params: [clinicIen, startDateANSI, endDateANSI]
+  # ─────────────────────────────────────────────────────────────────
+  "SDECRPC/SDES GET APPTS BY CLIN IEN 3":
+    description: "SDEC appointments for a clinic in a date range"
+    response: |
+      {"Appointment":[{"AppointmentIEN":980001,"AppointmentTypeIEN":9,"AppointmentType":"REGULAR","LengthOfAppt":30,"ResourceIEN":"7001","AppointmentDateTime":"2026-04-15T09:00:00-05:00","StartTimeFM":3260415.09,"Status":"FUTURE","CheckIn":"","CheckInEntered":"","CheckOut":"","CancelDateTime":"","AppointmentCancelled":"","ConsultLink":"","FollowUpVisit":"NO","RequestIEN":"","DesiredDateOfAppointment":"","Note":[],"Patient":{"Name":"PATIENT,TEST","ICN":"1008575678V504122","Last4":9999,"SSN":999999999,"EligibilityIEN":1,"DFN":12345,"DateOfDeath":""},"Resource":{"ClinicIEN":501},"Clinic":{"Division":"DIVISION ONE","StationNumber":"500","Name":"PRIMARY CARE CLINIC","PatientFriendlyName":"Primary Care","PhysicalLocation":"Building 1, Room 101","Telephone":"555-555-1000","TelephoneExtension":"","TimeZone":"US/Central","TimeZoneDetails":[{"Offset":"-05:00","TimeZoneCode":"CDT"},{"Offset":"-06:00","TimeZoneCode":"CST"}]}}]}
+
+  # ─────────────────────────────────────────────────────────────────
+  # SDES GET CLINIC INFO2  — SDECRPC
+  # Response: JSON {"Clinic": { ...flat fields..., "Provider": {...} }}
+  # Params: [clinicIen]
+  # ─────────────────────────────────────────────────────────────────
+  "SDECRPC/SDES GET CLINIC INFO2":
+    description: "Clinic metadata"
+    response: |
+      {"Clinic":{"Abbreviation":"PCC","AllowPatScheduling":"YES","AllowableConsecutiveNoShows":3,"ApptCancelLetter":"","CHAR4":"PC","CancelLetter":"","CheckinCheckoutTime":"","DefaultApptType":"REGULAR","DefaultToPCPractitioner":"NO","DisplayClinicAppt":"YES","StationNumber":"500","DivisionName":"DIVISION ONE","DivisionIEN":"1","ECheckinAllowed":"YES","HolidaySchedule":"","HourClinicDisplayBegins":8,"Inactivate Date":"","IncrementsPerHr":"4","LengthOfAppt":30,"MaxDaysForFutureBooking":365,"MeetsAtThisFacility":"YES","ClinicIEN":"501","ClinicName":"PRIMARY CARE CLINIC","NoShowLetter":"","NoShowLetterIEN":"","NonCountClinic":"NO","OverbooksPerDayMax":2,"PatientFriendlyName":"Primary Care","PhysicalLocation":"Building 1, Room 101","PreApptLetter":"","Principal":"","Reactivate Date":"","ProhibitAccessToClinic":"NO","ReqActionProfiles":"NO","ReqXrayFilms":"NO","Service":"MEDICINE","StopCodeAMISNum":323,"StopCodeName":"PRIMARY CARE/MEDICINE","CreditStopCodeAMISNum":"","CreditStopCodeName":"","Telephone":"555-555-1000","Timezone":"US/Central","VariableApptLength":"NO","WorkloadValidationCheckout":"NO","Provider":{"Name":"SMITH,JOHN MD","DefaultForClinic":"YES"}}}
+
+  # ─────────────────────────────────────────────────────────────────
+  # SDES GET INSURANCE VERIFY REQ  — SDECRPC
+  # Params: [patientDfn]
+  # ─────────────────────────────────────────────────────────────────
+  "SDECRPC/SDES GET INSURANCE VERIFY REQ":
+    description: "Insurance verification requirements"
+    response: |
+      {"InsuranceVerification":{"Required":"NO","LastVerified":""}}
+
+  # ─────────────────────────────────────────────────────────────────
+  # SDES GET APPT CHECK-IN STEPS 2  — SDECRPC
+  # Params: [appointmentIen]
+  # ─────────────────────────────────────────────────────────────────
+  "SDECRPC/SDES GET APPT CHECK-IN STEPS 2":
+    description: "Check-in prerequisite steps"
+    response: |
+      {"CheckinSteps":[{"StepIEN":1,"StepType":"DEMOGRAPHICS","Required":"YES","Complete":"NO"}]}
+
+  # ─────────────────────────────────────────────────────────────────
+  # SDEC ARCLOSE  — SDECRPC
+  # ─────────────────────────────────────────────────────────────────
+  "SDECRPC/SDEC ARCLOSE":
+    description: "Close/disposition an appointment request. S1=requestIEN, S2=disposition."
+    response: ""
+
+  # ─────────────────────────────────────────────────────────────────
+  # SDEC AROPEN  — SDECRPC
+  # ─────────────────────────────────────────────────────────────────
+  "SDECRPC/SDEC AROPEN":
+    description: "Re-open appointment request. Params: apptIen, requestIen, desiredDT."
+    response: ""
+
+  # ─────────────────────────────────────────────────────────────────
+  # SDEC APPSDGET  — SDECRPC
+  # ─────────────────────────────────────────────────────────────────
+  "SDECRPC/SDEC APPSDGET":
+    description: "Appointment data fetch from file 409.84 (SDEC APPOINTMENT)"
+    response: ""
+
+  # ─────────────────────────────────────────────────────────────────
+  # SDEC APPSLOTS  — SDECRPC
+  # ─────────────────────────────────────────────────────────────────
+  "SDECRPC/SDEC APPSLOTS":
+    description: "SDEC slot availability. 3 params: resourceIen, startDT, endDT."
+    response: "T00030DATE^T00030START_TIME^T00030END_TIME^I00010AVAILABILITY"
+
+  # ─────────────────────────────────────────────────────────────────
+  # SDEC ARSET  — SDECRPC
+  # ─────────────────────────────────────────────────────────────────
+  "SDECRPC/SDEC ARSET":
+    description: "Set/update appointment resource"
+    response: ""
+
+  # ─────────────────────────────────────────────────────────────────
+  # SDEC APPADD  — SDECRPC
+  # ─────────────────────────────────────────────────────────────────
+  "SDECRPC/SDEC APPADD":
+    description: "Book a new appointment. Success = empty response."
+    response: ""
+
+  # ─────────────────────────────────────────────────────────────────
+  # SDEC CHECKIN  — SDECRPC
+  # ─────────────────────────────────────────────────────────────────
+  "SDECRPC/SDEC CHECKIN":
+    description: "Patient check-in to appointment."
+    response: ""
+
+  # ─────────────────────────────────────────────────────────────────
+  # SDEC APPDEL  — SDECRPC
+  # ─────────────────────────────────────────────────────────────────
+  "SDECRPC/SDEC APPDEL":
+    description: "Cancel/delete appointment. Success = empty response."
+    response: ""
+
+  # ─────────────────────────────────────────────────────────────────
+  # XWB GET VARIABLE VALUE  — (via MiscVBService / classic broker)
+  # ─────────────────────────────────────────────────────────────────
+  "VEHU VIAB CONTEXT/XWB GET VARIABLE VALUE":
+    description: "Get a VistA variable (e.g. DT for current FM date)"
+    response: "3260401"
+
+# ─────────────────────────────────────────────────────────────────
+# DDR LISTER sub-fixtures — dispatched by FILE param
+# ─────────────────────────────────────────────────────────────────
+ddr_fixtures:
+
+  # File 2 — PATIENT (getPatientInfo, getPhoneNumbers, getPatientZipCodes)
+  # Fields: .01E;.02;.03;.033;.09;991.01;.134;.131;.116;991.1;.301;.302
+  # Pieces: 1=DFN, 2=Name, 3=Sex, 4=DOB(FM), 5=Age, 6=SSN, 7=ICN,
+  #         8=Cell, 9=HomePhone, 10=Zip, 11=ICN(full), 12=SC, 13=SC%
+  "2":
+    description: "PATIENT file"
+    response: |
+      [Data]
+      12345^PATIENT,TEST^M^2550601^70^999-99-9999^1008575678V504122^555-555-0100^555-867-5309^60601^1008575678V504122^Y^0
+
+  # File 44 — HOSPITAL LOCATION (getLocation)
+  # Fields: 2;3;3E;62;99;99.1;2505;2506;20;21;8;2503;1912
+  # Pieces: 1=IEN, 2=Type, 3=InstIEN, 4=Site, 5=DisplayClinicAppt(Y/N),
+  #         6=Phone, 7=PhoneExt, 8=InactiveDate, 9=ReactivateDate,
+  #         10=ECheckin(1/0), 11=PreCheckin(1/0), 12=StopCodeIEN,
+  #         13=CreditStopIEN, 14=ApptLength
+  "44":
+    description: "HOSPITAL LOCATION file (clinic info)"
+    response: |
+      [Data]
+      501^C^4^DIVISION ONE^Y^555-555-1000^^^^^^^^^^1^1^10^10^30
+
+  # File 44.001 — appointment slot index (date dimension)
+  "44.001":
+    description: "Clinic appointment slots index"
+    response: |
+      [Data]
+      3260415.09
+
+  # File 44.003 — appointment patient subfile
+  # Pieces: 1=IFN, 2=PatientDFN, 3=PatientName, 4=Status, 5=CancelFlag,
+  #         6=CheckinDT, 7=CheckinBy, 8=CheckoutDT, 9=CheckoutBy, 10=Length
+  "44.003":
+    description: "Appointment patient subfile"
+    response: |
+      [Data]
+      1^12345^PATIENT,TEST^FUTURE^^^^^^^^^^30
+
+  # File 2.98 — PATIENT APPOINTMENT subfile (getPatientAppointments)
+  # Fields: .001E;.01;.01E;3;100
+  # Pieces: 1=FMApptDT, 2=ClinicIEN, 3=ClinicName, 4=Status, 5=CurrentStatus
+  "2.98":
+    description: "Patient appointment subfile"
+    response: |
+      [Data]
+      3260415.09^501^PRIMARY CARE CLINIC^FUTURE^FUTURE
+
+  # File 4 — INSTITUTION (ConfigServiceImpl)
+  # Fields: .01;99;800E;802
+  "4":
+    description: "INSTITUTION file"
+    response: |
+      [Data]
+      1^DIVISION ONE^500^^
+
+  # File 52 — PHARMACY PATIENT
+  "52":
+    description: "PHARMACY PATIENT file"
+    response: |
+      [Data]
+      12345^LISINOPRIL^
+
+  # File 409.831 — SDM MAS APPOINTMENT (SDEC resource ID)
+  "409.831":
+    description: "SDM MAS APPOINTMENT — SDEC resource"
+    response: |
+      [Data]
+      7001^501^
