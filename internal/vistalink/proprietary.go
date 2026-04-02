@@ -175,8 +175,9 @@ func parseProprietary(data []byte) (*proprietaryFrame, error) {
 		if err != nil {
 			return nil, err
 		}
-		// POS — skip (we use positional ordering)
-		if err := skip(); err != nil {
+		// POS is a positional index for string params and a subscript key for array params.
+		posOrKey, err := readField()
+		if err != nil {
 			return nil, err
 		}
 		val, err := readField()
@@ -185,7 +186,8 @@ func parseProprietary(data []byte) (*proprietaryFrame, error) {
 		}
 		switch strings.ToLower(strings.TrimRight(typ, ",")) {
 		case "array", "list", "mult", "global":
-			// Skip — arrays encoded here would have a different sub-structure.
+			// POS is the subscript key (e.g. "FILE", "FIELDS", "XREF", "SCREEN").
+			arrayParam[posOrKey] = val
 		default:
 			params = append(params, val)
 		}

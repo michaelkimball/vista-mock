@@ -60,6 +60,16 @@ rpcs:
     response: "PATIENT,TEST^M^2550601^999-99-9999^501^PRIMARY CARE CLINIC^^^^^1^1^0^1008575678V504122^70^^^^"
 
   # ─────────────────────────────────────────────────────────────────
+  # ORWU DT  — OR CPRS GUI CHART
+  # Converts a date/time string (T, NOW, etc.) to FM format YYYMMDD.HHMMSS.
+  # fmNow() calls this with param "NOW"; fmDateTimeToDate() requires the
+  # integer part to be exactly 7 digits or it returns null → NPE in Calendar.setTime.
+  # ─────────────────────────────────────────────────────────────────
+  "OR CPRS GUI CHART/ORWU DT":
+    description: "FM date/time converter. Param 1 = date string (NOW, T, T-1, etc.)."
+    response: "3260402.1"
+
+  # ─────────────────────────────────────────────────────────────────
   # ORWCV VST  — OR CPRS GUI CHART
   # Response: ARRAY (multiple lines), one element per visit/appt.
   # Each element format (from MUMPS ORWCV.VST):
@@ -88,7 +98,7 @@ rpcs:
   "SDECRPC/SDES GET APPTS BY PATIENT DFN3":
     description: "SDEC appointments for a patient in a date range"
     response: |
-      {"Appointment":[{"AppointmentIEN":980001,"AppointmentTypeIEN":9,"AppointmentType":"REGULAR","LengthOfAppt":30,"ResourceIEN":"7001","AppointmentDateTime":"2026-04-15T09:00:00-05:00","StartTimeFM":3260415.09,"Status":"FUTURE","CheckIn":"","CheckInEntered":"","CheckOut":"","CancelDateTime":"","AppointmentCancelled":"","ConsultLink":"","FollowUpVisit":"NO","RequestIEN":"","DesiredDateOfAppointment":"","Note":[],"Patient":{"Name":"PATIENT,TEST","ICN":"1008575678V504122","Last4":9999,"SSN":999999999,"EligibilityIEN":1,"DFN":12345,"DateOfDeath":""},"Resource":{"ClinicIEN":501},"Clinic":{"Division":"DIVISION ONE","StationNumber":"500","Name":"PRIMARY CARE CLINIC","PatientFriendlyName":"Primary Care","PhysicalLocation":"Building 1, Room 101","Telephone":"555-555-1000","TelephoneExtension":"","TimeZone":"US/Central","TimeZoneDetails":[{"Offset":"-05:00","TimeZoneCode":"CDT"},{"Offset":"-06:00","TimeZoneCode":"CST"}]}}]}
+      {"Appointment":[{"AppointmentIEN":99001,"StartTimeFM":3260402.09,"AppointmentDateTime":"2026-04-02T09:00:00-05:00","Status":"ACTIVE","CancelDateTime":"","AppointmentCancelled":"","Patient":{"DFN":12345,"Name":"PATIENT,TEST","SSN":999999999,"Last4":9999,"ICN":"1008575678V504122"},"Resource":{"ClinicIEN":501},"Clinic":{"Name":"TEST CLINIC","StationNumber":"500"}}]}
 
   # ─────────────────────────────────────────────────────────────────
   # SDES GET APPT BY APPT IEN  — SDECRPC
@@ -352,12 +362,13 @@ ddr_fixtures:
       3260415.09^501^PRIMARY CARE CLINIC^FUTURE^FUTURE
 
   # File 4 — INSTITUTION (ConfigServiceImpl)
-  # Fields: .01;99;800E;802
+  # Query: FIELDS=99;.01 → piece 1=IEN, piece 2=field 99 (station#), piece 3=field .01 (name)
+  # App does: divisionNo = piece(x,2); if divisionNo=="500" { instIen = piece(x,1) }
   "4":
     description: "INSTITUTION file"
     response: |
       [Data]
-      1^DIVISION ONE^500^^
+      1^500^DIVISION ONE
 
   # File 52 — PHARMACY PATIENT
   "52":
