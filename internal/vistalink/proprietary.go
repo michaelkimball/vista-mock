@@ -175,9 +175,9 @@ func parseProprietary(data []byte) (*proprietaryFrame, error) {
 		if err != nil {
 			return nil, err
 		}
-		// POS is a positional index for string params and a subscript key for array params.
-		posOrKey, err := readField()
-		if err != nil {
+		// POS: ordinal position for string params, ignored for list params
+		// (actual list entries follow as sub-entries after VAL).
+		if _, err = readField(); err != nil {
 			return nil, err
 		}
 		val, err := readField()
@@ -186,8 +186,23 @@ func parseProprietary(data []byte) (*proprietaryFrame, error) {
 		}
 		switch strings.ToLower(strings.TrimRight(typ, ",")) {
 		case "array", "list", "mult", "global":
-			// POS is the subscript key (e.g. "FILE", "FIELDS", "XREF", "SCREEN").
-			arrayParam[posOrKey] = val
+			// VAL is the count of named sub-entries that immediately follow.
+			// Each sub-entry is: [padLen key-len][key][padLen val-len][val]
+			count := 0
+			if s := strings.TrimLeft(val, "0"); s != "" {
+				count, _ = strconv.Atoi(s)
+			}
+			for j := 0; j < count; j++ {
+				subKey, err := readField()
+				if err != nil {
+					return nil, fmt.Errorf("proprietary: list sub-entry %d key: %w", j, err)
+				}
+				subVal, err := readField()
+				if err != nil {
+					return nil, fmt.Errorf("proprietary: list sub-entry %d val: %w", j, err)
+				}
+				arrayParam[subKey] = subVal
+			}
 		default:
 			params = append(params, val)
 		}

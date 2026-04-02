@@ -131,10 +131,12 @@ func (r *Registry) Resolve(context, rpcName string, params []string, arrayParam 
 	}
 
 	if fixture.Handler == "ddr_lister" {
+		// DDR LISTER passes FILE as a named subscript key in the array param map.
 		fileNum := arrayParam["FILE"]
 		if f, ok := ddrFix[fileNum]; ok {
 			return f.Response
 		}
+		log.Printf("config: ddr_lister: no fixture for file %q (arrayParam=%v)", fileNum, arrayParam)
 		return "[Data]\n"
 	}
 	// Check conditional overrides (MatchParam is 1-based)

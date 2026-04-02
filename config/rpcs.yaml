@@ -128,7 +128,7 @@ rpcs:
   "SDECRPC/SDES GET CLINIC INFO2":
     description: "Clinic metadata"
     response: |
-      {"Clinic":{"Abbreviation":"PCC","AllowPatScheduling":"YES","AllowableConsecutiveNoShows":3,"ApptCancelLetter":"","CHAR4":"PC","CancelLetter":"","CheckinCheckoutTime":"","DefaultApptType":"REGULAR","DefaultToPCPractitioner":"NO","DisplayClinicAppt":"YES","StationNumber":"500","DivisionName":"DIVISION ONE","DivisionIEN":"1","ECheckinAllowed":"YES","HolidaySchedule":"","HourClinicDisplayBegins":8,"Inactivate Date":"","IncrementsPerHr":"4","LengthOfAppt":30,"MaxDaysForFutureBooking":365,"MeetsAtThisFacility":"YES","ClinicIEN":"501","ClinicName":"PRIMARY CARE CLINIC","NoShowLetter":"","NoShowLetterIEN":"","NonCountClinic":"NO","OverbooksPerDayMax":2,"PatientFriendlyName":"Primary Care","PhysicalLocation":"Building 1, Room 101","PreApptLetter":"","Principal":"","Reactivate Date":"","ProhibitAccessToClinic":"NO","ReqActionProfiles":"NO","ReqXrayFilms":"NO","Service":"MEDICINE","StopCodeAMISNum":323,"StopCodeName":"PRIMARY CARE/MEDICINE","CreditStopCodeAMISNum":"","CreditStopCodeName":"","Telephone":"555-555-1000","Timezone":"US/Central","VariableApptLength":"NO","WorkloadValidationCheckout":"NO","Provider":{"Name":"SMITH,JOHN MD","DefaultForClinic":"YES"}}}
+      {"Clinic":{"ClinicIEN":"501","ClinicName":"TEST CLINIC","StationNumber":"500","DivisionName":"DIVISION ONE","DivisionIEN":"1","PatientFriendlyName":"Test Clinic","PhysicalLocation":"Building A","Telephone":"555-555-1234","Timezone":"America/New_York","LengthOfAppt":30,"DisplayClinicAppt":"YES","NonCountClinic":"NO","ECheckinAllowed":"YES","StopCodeAMISNum":323,"StopCodeName":"PRIMARY CARE","CreditStopCodeAMISNum":"","CreditStopCodeName":"","OverbooksPerDayMax":2,"AllowPatScheduling":"YES","IncrementsPerHr":"2","Provider":{"Name":"SMITH,JOHN MD","DefaultForClinic":"YES"}}}
 
   # ─────────────────────────────────────────────────────────────────
   # SDES GET INSURANCE VERIFY REQ  — SDECRPC
@@ -233,7 +233,7 @@ rpcs:
   "XUS KAAJEE WEB LOGON/XUS KAAJEE GET USER INFO":
     description: "KAAJEE primary user demographics after auth."
     response: |
-      1182
+      10000000393
       MOCKUSER,TEST
       TEST MOCKUSER
       MOCKUSER
@@ -265,7 +265,7 @@ rpcs:
   "XUS KAAJEE WEB LOGON/XUS GET USER INFO":
     description: "Kernel user demographics — supplements XUS KAAJEE GET USER INFO."
     response: |
-      1182
+      10000000393
       MOCKUSER,TEST
       TEST MOCKUSER
       1^DIVISION ONE^500
@@ -293,7 +293,7 @@ rpcs:
   "XUS KAAJEE PROXY LOGON/XUS KAAJEE GET USER VIA PROXY":
     description: "CCOW proxy login user demographics."
     response: |
-      1182
+      10000000393
       MOCKUSER,TEST
       TEST MOCKUSER
       MOCKUSER
@@ -325,41 +325,46 @@ ddr_fixtures:
       12345^PATIENT,TEST^M^2550601^70^999-99-9999^1008575678V504122^555-555-0100^555-867-5309^60601^1008575678V504122^Y^0
 
   # File 44 — HOSPITAL LOCATION (getLocation)
-  # Fields: 2;3;3E;62;99;99.1;2505;2506;20;21;8;2503;1912
-  # Pieces: 1=IEN, 2=Type, 3=InstIEN, 4=Site, 5=DisplayClinicAppt(Y/N),
+  # Query: FIELDS=2;3;99;99.1 → piece 1=IEN, 2=type, 3=instIEN (station#), 4=instIEN(parent), 5=DisplayClinicAppt, 6=Phone, 7...
+  # App: piece(x,3)=station#, piece(x,1)=clinicIEN, piece(x,5)=displayClinicAppt, piece(x,6)=phone
+  # Pieces: 1=IEN, 2=type, 3=instStation#, 4=parentStation#, 5=DisplayClinicAppt(Y/N),
   #         6=Phone, 7=PhoneExt, 8=InactiveDate, 9=ReactivateDate,
-  #         10=ECheckin(1/0), 11=PreCheckin(1/0), 12=StopCodeIEN,
-  #         13=CreditStopIEN, 14=ApptLength
+  #         10=ECheckin(1/0), 11=NonCount(0/1), 12=StopCodeAMIS, 13=CreditStopAMIS, 14=ApptLength
   "44":
     description: "HOSPITAL LOCATION file (clinic info)"
     response: |
       [Data]
-      501^C^4^DIVISION ONE^Y^555-555-1000^^^^^^^^^^1^1^10^10^30
+      501^outpatient^500^500^Y^555-555-1234^^^1^1^323^^30
 
   # File 44.001 — appointment slot index (date dimension)
+  # IENS: ,<clinicIEN>, SCREEN filters by date range → returns FM datetimes for that date
   "44.001":
     description: "Clinic appointment slots index"
     response: |
       [Data]
-      3260415.09
+      3260402.09^3260402.09
 
   # File 44.003 — appointment patient subfile
-  # Pieces: 1=IFN, 2=PatientDFN, 3=PatientName, 4=Status, 5=CancelFlag,
-  #         6=CheckinDT, 7=CheckinBy, 8=CheckoutDT, 9=CheckoutBy, 10=Length
+  # IENS: ,<fmDatetime>,<clinicIEN>, fields: .01;.01E;5;310;309;302E;303;304E;1
+  # Pieces: 1=IEN, 2=DFN, 3=PatientName, 4=statusCode(A/F/NT), 5=cancelFlag(0/1),
+  #         6=checkinFM, 7=checkinUser, 8=checkoutFM, 9=checkoutUser, 10=apptLength
   "44.003":
     description: "Appointment patient subfile"
     response: |
       [Data]
-      1^12345^PATIENT,TEST^FUTURE^^^^^^^^^^30
+      1^12345^PATIENT,TEST^A^0^^^^30
 
   # File 2.98 — PATIENT APPOINTMENT subfile (getPatientAppointments)
-  # Fields: .001E;.01;.01E;3;100
-  # Pieces: 1=FMApptDT, 2=ClinicIEN, 3=ClinicName, 4=Status, 5=CurrentStatus
+  # Query: IENS=,<dfn>, XREF=#, SCREEN filters by date range and status
+  # fields: .001E;.01;.01E;100;3;4;5E;6E;7E;9E;9.5;12;14;15E;16;17;18E;19E;20E;25;26;27E;28;29;30
+  # piece 1=fmDatetime, 2=clinicIEN, 3=clinicName, 4=statusCode(FUTURE/NON-COUNT),
+  # 5=statusDisplay, 6=realAppt(YES/NO), then auxiliary fields...,
+  # piece 22=fromDate, 23=noShow(N), 24=clinicStop, ..., 30=provider
   "2.98":
     description: "Patient appointment subfile"
     response: |
       [Data]
-      3260415.09^501^PRIMARY CARE CLINIC^FUTURE^FUTURE
+      3260415.09^501^TEST CLINIC^FUTURE^Future^YES^^^^^^^^^^^^^^3260403^N^VSE^^^^SMITH,JOHN MD
 
   # File 4 — INSTITUTION (ConfigServiceImpl)
   # Query: FIELDS=99;.01 → piece 1=IEN, piece 2=field 99 (station#), piece 3=field .01 (name)
@@ -376,6 +381,13 @@ ddr_fixtures:
     response: |
       [Data]
       12345^LISINOPRIL^
+
+  # File 403.5 — RECALL APPOINTMENTS (getRecallAppointments)
+  # FROM/PART = patientDFN, XREF = B
+  "403.5":
+    description: "Recall appointments — empty means no recalls for patient"
+    response: |
+      [Data]
 
   # File 409.831 — SDM MAS APPOINTMENT (SDEC resource ID)
   "409.831":
