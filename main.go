@@ -15,7 +15,7 @@ import (
 func main() {
 	cfgPath := os.Getenv("VISTA_MOCK_CONFIG")
 	if cfgPath == "" {
-		cfgPath = "/config/rpcs.yaml"
+		cfgPath = "config/rpcs.yaml"
 	}
 
 	cfg, err := config.Load(cfgPath)
@@ -24,6 +24,8 @@ func main() {
 	}
 
 	eventLog := shared.NewEventLog(cfg.Settings.LogBufferSize)
+
+	go config.WatchConfig(cfgPath, cfg)
 
 	var wg sync.WaitGroup
 
