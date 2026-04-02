@@ -201,6 +201,104 @@ rpcs:
     description: "Get a VistA variable (e.g. DT for current FM date)"
     response: "3260401"
 
+  # ─────────────────────────────────────────────────────────────────
+  # XUS KAAJEE GET USER INFO  — XUS KAAJEE WEB LOGON
+  # Response: newline-delimited, indices 0-based:
+  #   0:  DUZ
+  #   1:  Username (.01)
+  #   2:  Full display name
+  #   3:  Family (last) name        ^ if null
+  #   4:  Given (first) name        ^ if null
+  #   5:  Middle name               ^ if null
+  #   6:  Prefix                    ^ if null
+  #   7:  Suffix                    ^ if null
+  #   8:  Degree                    ^ if null
+  #   9:  Station# of login division
+  #   10: Station# of parent facility (unused by assembler)
+  #   11: Station# of KSP computer system parent (unused)
+  #   12: IEN of signon log entry
+  #   13: Number of permissible divisions
+  #   14+: IEN^Station Name^Station Number^default?(1/0)
+  # ─────────────────────────────────────────────────────────────────
+  "XUS KAAJEE WEB LOGON/XUS KAAJEE GET USER INFO":
+    description: "KAAJEE primary user demographics after auth."
+    response: |
+      1182
+      MOCKUSER,TEST
+      TEST MOCKUSER
+      MOCKUSER
+      TEST
+      ^
+      ^
+      ^
+      ^
+      500
+      500
+      500
+      1
+      1
+      1^DIVISION ONE^500^1
+
+  # ─────────────────────────────────────────────────────────────────
+  # XUS GET USER INFO  — XUS KAAJEE WEB LOGON
+  # Response: newline-delimited list, indices 0-based:
+  #   0: DUZ
+  #   1: Username (.01)
+  #   2: Full name
+  #   3: Division data  IEN^Station Name^Station Number
+  #   4: Title
+  #   5: Service/Section
+  #   6: Language choice
+  #   7: DTIME value
+  #   8: VPID
+  # ─────────────────────────────────────────────────────────────────
+  "XUS KAAJEE WEB LOGON/XUS GET USER INFO":
+    description: "Kernel user demographics — supplements XUS KAAJEE GET USER INFO."
+    response: |
+      1182
+      MOCKUSER,TEST
+      TEST MOCKUSER
+      1^DIVISION ONE^500
+      PHYSICIAN
+      MEDICINE
+      0
+      300
+      1008575678V504122
+
+  # ─────────────────────────────────────────────────────────────────
+  # XUS ALLKEYS  — XUS KAAJEE WEB LOGON
+  # Response: newline-delimited list of security key names the user holds.
+  # Every user is also assigned AUTHENTICATED_KAAJEE_USER automatically by KAAJEE.
+  # ─────────────────────────────────────────────────────────────────
+  "XUS KAAJEE WEB LOGON/XUS ALLKEYS":
+    description: "All security keys for the authenticated user."
+    response: |
+      XOBVLIB USER
+      XUSOPR
+
+  # ─────────────────────────────────────────────────────────────────
+  # XUS KAAJEE GET USER VIA PROXY  — XUS KAAJEE PROXY LOGON
+  # Same response format as XUS KAAJEE GET USER INFO (indices 0-14+).
+  # ─────────────────────────────────────────────────────────────────
+  "XUS KAAJEE PROXY LOGON/XUS KAAJEE GET USER VIA PROXY":
+    description: "CCOW proxy login user demographics."
+    response: |
+      1182
+      MOCKUSER,TEST
+      TEST MOCKUSER
+      MOCKUSER
+      TEST
+      ^
+      ^
+      ^
+      ^
+      500
+      500
+      500
+      1
+      1
+      1^DIVISION ONE^500^1
+
 # ─────────────────────────────────────────────────────────────────
 # DDR LISTER sub-fixtures — dispatched by FILE param
 # ─────────────────────────────────────────────────────────────────

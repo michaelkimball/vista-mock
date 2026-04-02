@@ -8,8 +8,12 @@ import (
 )
 
 const (
-	msgTypeConnectRequest = "gov.va.med.vistalink.adapter.spi.VistaLinkDuzConnectRequest"
-	msgTypeRpcRequest     = "gov.va.med.vistalink.rpc.RpcRequest"
+	msgTypeConnectRequest  = "gov.va.med.vistalink.adapter.spi.VistaLinkDuzConnectRequest"
+	msgTypeRpcRequest      = "gov.va.med.vistalink.rpc.RpcRequest"
+	msgTypeSystemRequest   = "gov.va.med.foundations.vistalink.system.request"
+	msgTypeSecurityRequest = "gov.va.med.foundations.security.request"
+
+	adapterVersion = "1.6"
 )
 
 // VistaLinkMsg is the top-level parsed VistaLink XML element.
@@ -22,6 +26,14 @@ type VistaLinkMsg struct {
 	MessageType string      `xml:"messageType,attr"`
 	ConnectReq  *ConnectReq `xml:"ConnectRequest"`
 	RpcReq      *RpcReq     `xml:"RpcRequest"`
+	// Request is used by system and security message types.
+	Request *GenericRequest `xml:"Request"`
+}
+
+// GenericRequest holds the type attribute from a <Request> element,
+// used by system (initializeSocket) and security (AV.*) messages.
+type GenericRequest struct {
+	Type string `xml:"type,attr"`
 }
 
 // ConnectReq holds data from a VistaLink connect request.
@@ -72,7 +84,7 @@ func BuildConnectResponse(duz, userName string) []byte {
 	xml.EscapeText(&escapedDuz, []byte(duz))
 	xml.EscapeText(&escapedUser, []byte(userName))
 	xmlStr := fmt.Sprintf("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"+
-		"<VistaLink messageType=\"gov.va.med.vistalink.adapter.spi.VistaLinkDuzConnectResponse\" xmlns=\"http://www.va.gov/vistalink/adapter\">\n"+
+		"<VistaLink messageType=\"gov.va.med.vistalink.adapter.spi.VistaLinkDuzConnectResponse\" version=\"%s\" xmlns=\"http://www.va.gov/vistalink/adapter\">\n"+
 		"  <ConnectResponse>\n"+
 		"    <Status>0</Status>\n"+
 		"    <UserName>%s</UserName>\n"+
@@ -80,6 +92,7 @@ func BuildConnectResponse(duz, userName string) []byte {
 		"    <GreetingText>Connected to VistA Mock</GreetingText>\n"+
 		"  </ConnectResponse>\n"+
 		"</VistaLink>",
+		adapterVersion,
 		escapedUser.String(),
 		escapedDuz.String(),
 	)
@@ -91,12 +104,13 @@ func BuildRpcResponse(result string) []byte {
 	var escaped bytes.Buffer
 	xml.EscapeText(&escaped, []byte(result))
 	xmlStr := fmt.Sprintf("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"+
-		"<VistaLink messageType=\"gov.va.med.vistalink.rpc.RpcResponse\" xmlns=\"http://www.va.gov/vistalink/rpc\">\n"+
+		"<VistaLink messageType=\"gov.va.med.vistalink.rpc.RpcResponse\" version=\"%s\" xmlns=\"http://www.va.gov/vistalink/rpc\">\n"+
 		"  <RpcResponse>\n"+
 		"    <ResultType>string</ResultType>\n"+
 		"    <Results>%s</Results>\n"+
 		"  </RpcResponse>\n"+
 		"</VistaLink>",
+		adapterVersion,
 		escaped.String(),
 	)
 	return []byte(xmlStr)
@@ -107,18 +121,78 @@ func BuildErrorResponse(msg string) []byte {
 	var escaped bytes.Buffer
 	xml.EscapeText(&escaped, []byte(msg))
 	xmlStr := fmt.Sprintf("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"+
-		"<VistaLink messageType=\"gov.va.med.vistalink.rpc.RpcResponse\" xmlns=\"http://www.va.gov/vistalink/rpc\">\n"+
+		"<VistaLink messageType=\"gov.va.med.vistalink.rpc.RpcResponse\" version=\"%s\" xmlns=\"http://www.va.gov/vistalink/rpc\">\n"+
 		"  <RpcResponse>\n"+
 		"    <ResultType>error</ResultType>\n"+
 		"    <Results>%s</Results>\n"+
 		"  </RpcResponse>\n"+
 		"</VistaLink>",
+		adapterVersion,
 		escaped.String(),
 	)
 	return []byte(xmlStr)
 }
 
-// ExtractParams extracts ordered string params and a map of array params from an RpcReq.
+// BuildInitSocketResponse builds the XML response for an initializeSocket system request.
+// The heartbeat rate and reauth timeout are in seconds; mJob is the M partition job number.
+func BuildInitSocketResponse() []byte {
+	xmlStr := fmt.Sprintf("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"+
+		"<VistaLink messageType=\"gov.va.med.foundations.vistalink.system.response\" version=\"%s\""+
+		" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""+
+		" xsi:noNamespaceSchemaLocation=\"vlSimpleResponse.xsd\">"+
+		"<Response type=\"initializeSocket\" rate=\"300\" mJob=\"1\" reAuthSessionTimeout=\"3600\"/>"+
+		"</VistaLink>",
+		adapterVersion,
+	)
+	return []byte(xmlStr)
+}
+
+// BuildSecuritySetupResponse builds the XML response for an AV.SetupAndIntroText security request.
+func BuildSecuritySetupResponse() []byte {
+	xmlStr := fmt.Sprintf("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"+
+		"<VistaLink messageType=\"gov.va.med.foundations.security.response\" version=\"%s\""+
+		" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""+
+		" xsi:noNamespaceSchemaLocation=\"secSimpleResponse.xsd\">"+
+		"<SecurityInfo version=\"1.0\"/>"+
+		"<Response type=\"AV.SetupAndIntroText\" status=\"success\">"+
+		"<SetupInfo serverName=\"VISTALINK\" volume=\"ROU\" uci=\"VAH\" device=\"MOCK\" dtime=\"300\" numberAttempts=\"3\"/>"+
+		"<IntroText><![CDATA[Welcome to VistA Mock]]></IntroText>"+
+		"</Response>"+
+		"</VistaLink>",
+		adapterVersion,
+	)
+	return []byte(xmlStr)
+}
+
+// BuildSecurityLogonResponse builds the XML response for an AV.Logon security request.
+func BuildSecurityLogonResponse() []byte {
+	xmlStr := fmt.Sprintf("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"+
+		"<VistaLink messageType=\"gov.va.med.foundations.security.response\" version=\"%s\""+
+		" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""+
+		" xsi:noNamespaceSchemaLocation=\"secSimpleResponse.xsd\">"+
+		"<SecurityInfo version=\"1.0\"/>"+
+		"<Response type=\"AV.Logon\" status=\"success\">"+
+		"<PostSignInText><Line>VistA Mock Logon Successful</Line></PostSignInText>"+
+		"</Response>"+
+		"</VistaLink>",
+		adapterVersion,
+	)
+	return []byte(xmlStr)
+}
+
+// BuildSecurityLogoutResponse builds the XML response for an AV.Logout security request.
+func BuildSecurityLogoutResponse() []byte {
+	xmlStr := fmt.Sprintf("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"+
+		"<VistaLink messageType=\"gov.va.med.foundations.security.response\" version=\"%s\""+
+		" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\""+
+		" xsi:noNamespaceSchemaLocation=\"secSimpleResponse.xsd\">"+
+		"<SecurityInfo version=\"1.0\"/>"+
+		"<Response type=\"AV.Logout\" status=\"success\"/>"+
+		"</VistaLink>",
+		adapterVersion,
+	)
+	return []byte(xmlStr)
+}
 func ExtractParams(req *RpcReq) (params []string, arrayParam map[string]string) {
 	arrayParam = make(map[string]string)
 	for _, p := range req.Parameters {

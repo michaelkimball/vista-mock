@@ -3,6 +3,7 @@ package config
 import (
 	"log"
 	"os"
+	"strings"
 	"sync"
 
 	"gopkg.in/yaml.v3"
@@ -99,17 +100,36 @@ func parseFile(path string) (*rawConfig, error) {
 
 // Resolve returns the response string for a given context + rpcName + params.
 // arrayParam is populated when the RPC was called with array-type parameters.
+// When context is empty (e.g. proprietary format where RCX is encrypted),
+// it falls back to a name-only suffix match across all registered RPCs.
 func (r *Registry) Resolve(context, rpcName string, params []string, arrayParam map[string]string) string {
 	r.mu.RLock()
 	rpcs := r.rpcs
 	ddrFix := r.ddrFix
 	r.mu.RUnlock()
 
-	key := context + "/" + rpcName
-	fixture, ok := rpcs[key]
-	if !ok {
-		return "" // unknown RPC: return empty
+	var fixture RPCFixture
+	var ok bool
+
+	if context != "" {
+		fixture, ok = rpcs[context+"/"+rpcName]
 	}
+	// Fall back to name-only suffix match when context is empty or unknown.
+	if !ok {
+		suffix := "/" + rpcName
+		for k, f := range rpcs {
+			if strings.HasSuffix(k, suffix) {
+				fixture = f
+				ok = true
+				break
+			}
+		}
+	}
+	if !ok {
+		log.Printf("config: unknown RPC %q (context=%q)", rpcName, context)
+		return ""
+	}
+
 	if fixture.Handler == "ddr_lister" {
 		fileNum := arrayParam["FILE"]
 		if f, ok := ddrFix[fileNum]; ok {
