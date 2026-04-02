@@ -1,12 +1,12 @@
 # vista-go-mock
 
-A lightweight Go mock server for the VistA M health information system. Implements both the **VistaLink J2EE connector protocol** (used by KAAJEE, VEText, and other modern clients) and the **classic XWB RPC Broker protocol** (used by CAPRI, CPRS, and legacy clients). RPC responses are driven by a single YAML config file that hot-reloads without a restart.
+A lightweight Go mock server for the VistA M health information system. Implements both the **VistaLink J2EE connector protocol** (used by KAAJEE and other modern clients) and the **classic XWB RPC Broker protocol** (used by CAPRI, CPRS, and legacy clients). RPC responses are driven by a single YAML config file that hot-reloads without a restart.
 
 ## Ports
 
 | Port  | Protocol            | Used by                         |
 |-------|---------------------|---------------------------------|
-| 9096  | VistaLink (J2EE)    | VEText, KAAJEE, VistaLink apps  |
+| 9096  | VistaLink (J2EE)    | KAAJEE, VistaLink apps          |
 | 19205 | XWB Broker (classic)| CAPRI, CPRS, legacy broker apps |
 | 8876  | HTTP log viewer     | Browser / curl                  |
 
