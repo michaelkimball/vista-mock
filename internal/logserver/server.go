@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/your-org/vista-mock/internal/config"
-	"github.com/your-org/vista-mock/internal/shared"
+	"github.com/michaelkimball/vista-mock/internal/config"
+	"github.com/michaelkimball/vista-mock/internal/shared"
 )
 
 // Serve starts the HTTP log viewer server.

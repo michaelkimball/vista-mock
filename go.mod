@@ -1,4 +1,4 @@
-module github.com/your-org/vista-mock
+module github.com/michaelkimball/vista-mock
 
 go 1.22
 

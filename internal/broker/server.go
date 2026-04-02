@@ -5,8 +5,8 @@ import (
 	"log"
 	"net"
 
-	"github.com/your-org/vista-mock/internal/config"
-	"github.com/your-org/vista-mock/internal/shared"
+	"github.com/michaelkimball/vista-mock/internal/config"
+	"github.com/michaelkimball/vista-mock/internal/shared"
 )
 
 // Serve starts the XWB broker TCP listener and accepts connections indefinitely.

@@ -5,11 +5,11 @@ import (
 	"os"
 	"sync"
 
-	"github.com/your-org/vista-mock/internal/broker"
-	"github.com/your-org/vista-mock/internal/config"
-	"github.com/your-org/vista-mock/internal/logserver"
-	"github.com/your-org/vista-mock/internal/shared"
-	"github.com/your-org/vista-mock/internal/vistalink"
+	"github.com/michaelkimball/vista-mock/internal/broker"
+	"github.com/michaelkimball/vista-mock/internal/config"
+	"github.com/michaelkimball/vista-mock/internal/logserver"
+	"github.com/michaelkimball/vista-mock/internal/shared"
+	"github.com/michaelkimball/vista-mock/internal/vistalink"
 )
 
 func main() {
